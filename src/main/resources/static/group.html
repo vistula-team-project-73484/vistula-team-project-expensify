@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Expensify — Group</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
+        li { margin: 8px 0; }
+        .error { color: #b00020; }
+    </style>
+</head>
+<body>
+<a href="/">← All groups</a>
+<h1 id="groupTitle">Group</h1>
+<p>Code: <strong id="groupCode"></strong></p>
+
+<h2>Members</h2>
+<ul id="members"></ul>
+<input id="memberName" placeholder="Member name" />
+<button onclick="addMember()">Add member</button>
+<p id="msg" class="error"></p>
+
+<h2>Expenses</h2>
+<p><em>Expenses and balances — coming from Person B's part of the app.</em></p>
+
+<script>
+    const groupId = new URLSearchParams(window.location.search).get('id');
+
+    async function loadGroup() {
+        const res = await fetch('/api/groups/' + groupId);
+        if (!res.ok) { document.getElementById('groupTitle').textContent = 'Group not found'; return; }
+        const g = await res.json();
+        document.getElementById('groupTitle').textContent = g.name;
+        document.getElementById('groupCode').textContent = g.code;
+    }
+
+    async function loadMembers() {
+        const res = await fetch('/api/groups/' + groupId + '/members');
+        const members = await res.json();
+        document.getElementById('members').innerHTML = members.map(m => `
+    <li>${m.name}
+      <button onclick="renameMember(${m.id}, '${m.name}')">Rename</button>
+      <button onclick="deleteMember(${m.id})">Remove</button>
+    </li>`).join('');
+    }
+
+    async function addMember() {
+        const name = document.getElementById('memberName').value.trim();
+        const res = await fetch('/api/groups/' + groupId + '/members', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        });
+        const data = await res.json();
+        if (!res.ok) { document.getElementById('msg').textContent = data.message; return; }
+        document.getElementById('memberName').value = '';
+        document.getElementById('msg').textContent = '';
+        loadMembers();
+    }
+
+    async function renameMember(id, current) {
+        const name = prompt('New name:', current);
+        if (!name) return;
+        await fetch('/api/groups/' + groupId + '/members/' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        });
+        loadMembers();
+    }
+
+    async function deleteMember(id) {
+        if (!confirm('Remove this member?')) return;
+        const res = await fetch('/api/groups/' + groupId + '/members/' + id, { method: 'DELETE' });
+        if (!res.ok) {
+            const data = await res.json();
+            document.getElementById('msg').textContent = data.message;
+            return;
+        }
+        loadMembers();
+    }
+
+    loadGroup();
+    loadMembers();
+</script>
+</body>
+</html>
