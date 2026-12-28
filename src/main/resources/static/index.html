@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Expensify — Groups</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 0 16px; }
+        .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin: 12px 0; }
+        button { cursor: pointer; padding: 6px 12px; }
+        input { padding: 6px; }
+        .error { color: #b00020; }
+    </style>
+</head>
+<body>
+<h1>💸 Expensify</h1>
+<p>Shared expenses for flatmates, trips and group dinners.</p>
+
+<h2>Create a group</h2>
+<input id="groupName" placeholder="Group name, e.g. Flat 12" />
+<button onclick="createGroup()">Create</button>
+<p id="msg" class="error"></p>
+
+<h2>Your groups</h2>
+<div id="groups"></div>
+
+<script>
+    async function loadGroups() {
+        const res = await fetch('/api/groups');
+        const groups = await res.json();
+        document.getElementById('groups').innerHTML = groups.length === 0
+            ? '<p>No groups yet.</p>'
+            : groups.map(g => `
+      <div class="card">
+        <strong>${g.name}</strong> · code: ${g.code} · ${g.memberCount} member(s)
+        <button onclick="window.location='/group.html?id=${g.id}'">Open</button>
+        <button onclick="deleteGroup(${g.id})">Delete</button>
+      </div>`).join('');
+    }
+
+    async function createGroup() {
+        const name = document.getElementById('groupName').value.trim();
+        const res = await fetch('/api/groups', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            document.getElementById('msg').textContent = data.message || 'Error';
+            return;
+        }
+        document.getElementById('groupName').value = '';
+        document.getElementById('msg').textContent = '';
+        loadGroups();
+    }
+
+    async function deleteGroup(id) {
+        if (!confirm('Delete this group and all its members?')) return;
+        await fetch('/api/groups/' + id, { method: 'DELETE' });
+        loadGroups();
+    }
+
+    loadGroups();
+</script>
+</body>
+</html>
