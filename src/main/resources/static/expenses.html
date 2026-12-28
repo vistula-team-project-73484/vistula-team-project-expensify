@@ -45,7 +45,7 @@
         });
         if (!res.ok) {
             const problem = await res.json().catch(() => ({}));
-            throw new Error(problem.detail || 'Request failed');
+            throw new Error(problem.detail || problem.message || 'Request failed');
         }
         return res.status === 204 ? null : res.json();
     }

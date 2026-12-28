@@ -24,3 +24,7 @@ create table expense_shares (
     amount numeric(10,2) not null check (amount >= 0),
     unique (expense_id, member_id)
 );
+
+alter table expense_groups add column code varchar(10) unique, add column created_at timestamp;
+update expense_groups set code = 'G' || id where code is null;
+alter table expense_groups alter column code set not null;
