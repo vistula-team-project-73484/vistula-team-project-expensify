@@ -29,15 +29,24 @@
     <button type="button" id="cancel">Cancel</button>
 </form>
 
-<h2>All expenses</h2><ul id="expenses"></ul>
-<h2>Balances</h2><ul id="balances"></ul>
-<h2>Settle up</h2><ul id="settlements"></ul>
+<h2>All expenses</h2>
+<ul id="expenses"></ul>
+
+<h2>Balances</h2>
+<ul id="balances"></ul>
+
+<h2>Settle up</h2>
+<ul id="settlements"></ul>
 
 <script>
     const $ = id => document.getElementById(id);
-    const base = `/api/groups/${new URLSearchParams(location.search).get('group') || 1}`;
-    $('back').href = '/group.html?id=' + (new URLSearchParams(location.search).get('group') || 1);
-    let members = [], names = {}, editing = null;
+    const groupId = new URLSearchParams(location.search).get('group') || 1;
+    const base = `/api/groups/${groupId}`;
+    $('back').href = '/group.html?id=' + groupId;
+
+    let members = [];
+    let names = {};
+    let editing = null;
 
     async function api(path, method = 'GET', body) {
         const res = await fetch(base + path, {
@@ -45,20 +54,24 @@
             headers: {'Content-Type': 'application/json'},
             body: body && JSON.stringify(body)
         });
+
         if (!res.ok) {
             const problem = await res.json().catch(() => ({}));
             throw new Error(problem.detail || problem.message || 'Request failed');
             return res.status === 204 ? null : res.json();
         }
 
-        const run = fn => async (...args) => {
-            $('error').textContent = '';
-            try {
-                await fn(...args);
-            } catch (e) {
-                $('error').textContent = e.message;
-            }
-        };
+        return res.status === 204 ? null : res.json();
+    }
+
+    const run = fn => async (...args) => {
+        $('error').textContent = '';
+        try {
+            await fn(...args);
+        } catch (e) {
+            $('error').textContent = e.message;
+        }
+    };
 
         function item(list, text) {
             const li = document.createElement('li');
