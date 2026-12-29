@@ -24,7 +24,7 @@ class SplitCalculatorTest {
                 2L, new BigDecimal("-15.00"),
                 3L, new BigDecimal("-5.00")));
         assertEquals(List.of(
-                new SplitCalculator.Transfer(2, 1, new BigDecimal("15.00")),
-                new SplitCalculator.Transfer(3, 1, new BigDecimal("5.00"))), transfers);
+                new SplitCalculator.Transfer(2L, 1L, new BigDecimal("15.00")),
+                new SplitCalculator.Transfer(3L, 1L, new BigDecimal("5.00"))), transfers);
     }
 }
