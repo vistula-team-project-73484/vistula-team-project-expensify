@@ -24,6 +24,16 @@
 <div id="groups"></div>
 
 <script>
+    function esc(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[char]);
+    }
+
     async function loadGroups() {
         const res = await fetch('/api/groups');
         const groups = await res.json();
@@ -31,7 +41,7 @@
             ? '<p>No groups yet.</p>'
             : groups.map(g => `
       <div class="card">
-        <strong>${g.name}</strong> · code: ${g.code} · ${g.memberCount} member(s)
+        <strong>${esc(g.name)}</strong> · code: ${g.code} · ${g.memberCount} member(s)
         <button onclick="window.location='/group.html?id=${g.id}'">Open</button>
         <button onclick="deleteGroup(${g.id})">Delete</button>
       </div>`).join('');
@@ -56,7 +66,8 @@
 
     async function deleteGroup(id) {
         if (!confirm('Delete this group and all its members?')) return;
-        await fetch('/api/groups/' + id, { method: 'DELETE' });
+        const res = await fetch('/api/groups/' + id, { method: 'DELETE' });
+        document.getElementById('msg').textContent = res.ok ? '' : (await res.json()).message;
         loadGroups();
     }
 
