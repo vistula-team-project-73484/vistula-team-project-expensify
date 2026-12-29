@@ -12,6 +12,7 @@
     </style>
 </head>
 <body>
+<p><a id="back">← Back to group</a> · <a href="/">All groups</a></p>
 <h1>Expenses</h1>
 <p id="error"></p>
 
@@ -28,14 +29,24 @@
     <button type="button" id="cancel">Cancel</button>
 </form>
 
-<h2>All expenses</h2><ul id="expenses"></ul>
-<h2>Balances</h2><ul id="balances"></ul>
-<h2>Settle up</h2><ul id="settlements"></ul>
+<h2>All expenses</h2>
+<ul id="expenses"></ul>
+
+<h2>Balances</h2>
+<ul id="balances"></ul>
+
+<h2>Settle up</h2>
+<ul id="settlements"></ul>
 
 <script>
     const $ = id => document.getElementById(id);
-    const base = `/api/groups/${new URLSearchParams(location.search).get('group') || 1}`;
-    let members = [], names = {}, editing = null;
+    const groupId = new URLSearchParams(location.search).get('group') || 1;
+    const base = `/api/groups/${groupId}`;
+    $('back').href = '/group.html?id=' + groupId;
+
+    let members = [];
+    let names = {};
+    let editing = null;
 
     async function api(path, method = 'GET', body) {
         const res = await fetch(base + path, {
@@ -43,16 +54,22 @@
             headers: { 'Content-Type': 'application/json' },
             body: body && JSON.stringify(body)
         });
+
         if (!res.ok) {
             const problem = await res.json().catch(() => ({}));
             throw new Error(problem.detail || problem.message || 'Request failed');
         }
+
         return res.status === 204 ? null : res.json();
     }
 
     const run = fn => async (...args) => {
         $('error').textContent = '';
-        try { await fn(...args); } catch (e) { $('error').textContent = e.message; }
+        try {
+            await fn(...args);
+        } catch (e) {
+            $('error').textContent = e.message;
+        }
     };
 
     function item(list, text) {
@@ -88,7 +105,11 @@
         $('amount').value = x.amount;
         $('paidBy').value = x.paidBy;
         $('mode').value = 'custom';
-        for (const [id, value] of Object.entries(x.shares)) $('share' + id).value = value;
+
+        for (const [id, value] of Object.entries(x.shares)) {
+            $('share' + id).value = value;
+        }
+
         showPeople();
     }
 
@@ -100,30 +121,54 @@
         members = balances;
         names = Object.fromEntries(members.map(m => [m.memberId, m.name]));
 
-        $('paidBy').replaceChildren(...members.map(m => new Option(m.name, m.memberId)));
+        $('paidBy').replaceChildren(
+            ...members.map(m => new Option(m.name, m.memberId))
+        );
+
         $('people').replaceChildren(...members.map(m => {
             const row = document.createElement('div');
-            const check = Object.assign(document.createElement('input'),
-                { type: 'checkbox', className: 'check', value: m.memberId, defaultChecked: true });
-            const share = Object.assign(document.createElement('input'),
-                { type: 'number', step: '0.01', min: '0', className: 'share', id: 'share' + m.memberId });
+            const check = Object.assign(document.createElement('input'), {
+                type: 'checkbox',
+                className: 'check',
+                value: m.memberId,
+                defaultChecked: true
+            });
+            const share = Object.assign(document.createElement('input'), {
+                type: 'number',
+                step: '0.01',
+                min: '0',
+                className: 'share',
+                id: 'share' + m.memberId
+            });
+
             share.dataset.id = m.memberId;
             row.append(check, ' ' + m.name + ' ', share);
             return row;
         }));
+
         reset();
 
-        ['expenses', 'balances', 'settlements'].forEach(id => $(id).replaceChildren());
+        ['expenses', 'balances', 'settlements'].forEach(id => {
+            $(id).replaceChildren();
+        });
 
         expenses.forEach(x => {
-            const li = item('expenses', `${x.description}: ${x.amount.toFixed(2)}, paid by ${names[x.paidBy]}`);
+            const li = item(
+                'expenses',
+                `${x.description}: ${x.amount.toFixed(2)}, paid by ${names[x.paidBy]}`
+            );
+
             button(li, 'Edit', () => edit(x));
             button(li, 'Delete', async () => {
                 await api('/expenses/' + x.id, 'DELETE');
                 await load();
             });
         });
-        members.forEach(m => item('balances', `${m.name}: ${m.balance.toFixed(2)}`));
+
+        members.forEach(m => {
+            item('balances', `${m.name}: ${m.balance.toFixed(2)}`);
+        });
+
         transfers.forEach(t => {
             const [from, to, amount] = Object.values(t);
             item('settlements', `${names[from]} pays ${names[to]} ${amount.toFixed(2)}`);
@@ -132,21 +177,33 @@
 
     $('mode').onchange = showPeople;
     $('cancel').onclick = reset;
+
     $('form').onsubmit = run(async event => {
         event.preventDefault();
+
         const body = {
             description: $('description').value,
             amount: Number($('amount').value),
             paidBy: Number($('paidBy').value)
         };
+
         if ($('mode').value === 'equal') {
-            body.memberIds = [...document.querySelectorAll('.check:checked')].map(c => Number(c.value));
+            body.memberIds = [...document.querySelectorAll('.check:checked')]
+                .map(c => Number(c.value));
         } else {
-            body.shares = Object.fromEntries([...document.querySelectorAll('.share')]
-                .filter(s => s.value !== '')
-                .map(s => [s.dataset.id, Number(s.value)]));
+            body.shares = Object.fromEntries(
+                [...document.querySelectorAll('.share')]
+                    .filter(s => s.value !== '')
+                    .map(s => [s.dataset.id, Number(s.value)])
+            );
         }
-        await api('/expenses' + (editing ? '/' + editing : ''), editing ? 'PUT' : 'POST', body);
+
+        await api(
+            '/expenses' + (editing ? '/' + editing : ''),
+            editing ? 'PUT' : 'POST',
+            body
+        );
+
         await load();
     });
 
