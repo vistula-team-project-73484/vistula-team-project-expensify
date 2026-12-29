@@ -27,6 +27,16 @@
     const groupId = new URLSearchParams(window.location.search).get('id');
     document.getElementById('expensesLink').href = '/expenses.html?group=' + groupId;
 
+    function esc(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[char]);
+    }
+
     async function loadGroup() {
         const res = await fetch('/api/groups/' + groupId);
         if (!res.ok) { document.getElementById('groupTitle').textContent = 'Group not found'; return; }
@@ -38,11 +48,13 @@
     async function loadMembers() {
         const res = await fetch('/api/groups/' + groupId + '/members');
         const members = await res.json();
+
         document.getElementById('members').innerHTML = members.map(m => `
-    <li>${m.name}
-      <button onclick="renameMember(${m.id}, '${m.name}')">Rename</button>
-      <button onclick="deleteMember(${m.id})">Remove</button>
-    </li>`).join('');
+        <li>${esc(m.name)}
+            <button data-name="${esc(m.name)}" onclick="renameMember(${m.id}, this.dataset.name)">Rename</button>
+            <button onclick="deleteMember(${m.id})">Remove</button>
+        </li>
+    `).join('');
     }
 
     async function addMember() {
