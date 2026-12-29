@@ -20,11 +20,12 @@
 <button onclick="addMember()">Add member</button>
 <p id="msg" class="error"></p>
 
-<h2>Expenses</h2>
-<p><em>Expenses and balances — coming from Person B's part of the app.</em></p>
+<h2>Expenses, balances and settle-up</h2>
+<p><a id="expensesLink" href="#">Open expenses page</a></p>
 
 <script>
     const groupId = new URLSearchParams(window.location.search).get('id');
+    document.getElementById('expensesLink').href = '/expenses.html?group=' + groupId;
 
     async function loadGroup() {
         const res = await fetch('/api/groups/' + groupId);
