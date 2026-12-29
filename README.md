@@ -48,9 +48,9 @@ Example, `POST /api/groups/1/expenses`:
 ```
 
 ## Screenshots
-![Groups](docs/groups.png)
-![Group](docs/group.png)
-![Expenses](docs/expenses.png)
+![group.png](doc/group.png)
+![groupmem.png](doc/groupmem.png)
+![expenese.png](doc/expenese.png)
 
 ## Contributions
 - Tafadzwa Njela 73176: groups, members and their pages, Website monitoring
